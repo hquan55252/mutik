@@ -5,14 +5,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { saveUserPreferences } from "@/services/user";
 
 const MOODS = [
-  { id: "Chill", label: "Chill", icon: "self_improvement" },
-  { id: "Sôi động", label: "Sôi động", icon: "celebration" },
-  { id: "Tập trung", label: "Tập trung", icon: "psychology" },
-  { id: "Buồn", label: "Buồn", icon: "water_drop" },
-  { id: "Lãng mạn", label: "Lãng mạn", icon: "favorite" },
-  { id: "Quyết tâm", label: "Quyết tâm", icon: "fitness_center" },
-  { id: "Thư giãn", label: "Thư giãn", icon: "spa" },
-  { id: "Night Drive", label: "Night Drive", icon: "directions_car" },
+  { id: "Chill", label: "Chill", emoji: "🧘" },
+  { id: "Sôi động", label: "Sôi động", emoji: "🎉" },
+  { id: "Tập trung", label: "Tập trung", emoji: "🧠" },
+  { id: "Buồn", label: "Buồn", emoji: "💧" },
+  { id: "Lãng mạn", label: "Lãng mạn", emoji: "🤎" },
+  { id: "Quyết tâm", label: "Quyết tâm", emoji: "🏹" },
+  { id: "Thư giãn", label: "Thư giãn", emoji: "🌿" },
+  { id: "Night Drive", label: "Night Drive", emoji: "🚘" },
 ];
 
 const GENRES = ["Pop", "Indie", "Rap/Hip-hop", "R&B", "EDM", "Lo-Fi", "Acoustic", "Rock"];
@@ -30,10 +30,8 @@ export default function OnboardingModal({ isOpen, onComplete }: OnboardingModalP
   const toggleSelection = (item: string, list: string[], setList: (val: string[]) => void) => {
     if (list.includes(item)) {
       setList(list.filter((i) => i !== item));
-    } else {
-      if (list.length < 3) {
-        setList([...list, item]);
-      }
+    } else if (list.length < 3) {
+      setList([...list, item]);
     }
   };
 
@@ -50,71 +48,59 @@ export default function OnboardingModal({ isOpen, onComplete }: OnboardingModalP
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center pointer-events-none p-4">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-[#100C08]/90 pointer-events-auto"
+            className="absolute inset-0 bg-black/80"
           />
 
-          {/* Modal Card */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="bg-[#1E1610] rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl flex flex-col h-[85vh] max-h-[700px] relative pointer-events-auto"
+            className="relative bg-[#181310] rounded-3xl w-full max-w-sm flex flex-col h-[85vh] max-h-[700px] overflow-hidden shadow-2xl"
           >
-            {/* Title */}
             <div className="px-6 pt-8 pb-4 text-center shrink-0">
               <h1
-                className="text-3xl font-bold text-[#FAF3EC] mb-2"
+                className="text-4xl font-bold text-[#F4EDE4] mb-2"
                 style={{ fontFamily: "var(--font-playfair)" }}
               >
                 Gu của bạn?
               </h1>
-              <p className="text-sm text-[#A08060] leading-relaxed px-2">
+              <p className="text-sm text-[#9B8C7E] leading-relaxed px-2">
                 Chọn tối đa 3 thẻ mỗi loại để Mutik gợi ý nhạc chuẩn nhất cho bạn.
               </p>
             </div>
 
-            {/* Scrollable Content */}
             <div
               className="flex-1 overflow-y-auto px-6 pb-28 space-y-8"
-              style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+              style={{ scrollbarWidth: "none" }}
             >
-              {/* Moods */}
+              {/* Tâm trạng */}
               <section>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-bold text-[#A08060]">Tâm trạng</h2>
-                  <div className="bg-[#2C1F14] border border-[#C9935A]/30 text-[#C9935A] px-3 py-1 rounded-full text-xs font-medium">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="font-semibold text-xl text-[#C4A98D]">Tâm trạng</h2>
+                  <span className="border border-[#45372B] rounded-full px-3 py-1 text-sm text-[#9B8C7E]">
                     {selectedMoods.length}/3
-                  </div>
+                  </span>
                 </div>
-                {/* 2-column grid layout to match reference */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-wrap gap-3">
                   {MOODS.map((mood) => {
                     const isSelected = selectedMoods.includes(mood.id);
                     return (
                       <button
                         key={mood.id}
                         onClick={() => toggleSelection(mood.id, selectedMoods, setSelectedMoods)}
-                        className={`px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                        className={`px-4 py-2 rounded-full font-medium text-sm transition-all duration-200 hover:scale-105 flex items-center gap-1.5 ${
                           isSelected
-                            ? "bg-[#C9935A] border border-[#C9935A] text-[#100C08] shadow-[0_0_12px_rgba(201,147,90,0.4)]"
-                            : "bg-[#2C1F14] border border-[#C9935A]/30 text-[#FAF3EC] hover:border-[#E8B48A] hover:text-[#E8B48A] hover:shadow-[0_0_8px_rgba(232,180,138,0.3)]"
+                            ? "bg-[#D4A373] border border-[#D4A373] text-[#181310] shadow-[0_0_16px_rgba(212,163,115,0.35)]"
+                            : "bg-[#282019] border border-[#3D3126] text-[#E8D9C8]"
                         }`}
                       >
-                        <span
-                          className={`material-symbols-outlined align-middle ${
-                            isSelected ? "text-[#100C08]" : "text-[#C9935A]"
-                          }`}
-                          style={{ fontSize: "18px", fontVariationSettings: "'FILL' 1" }}
-                        >
-                          {mood.icon}
-                        </span>
+                        <span className="text-base leading-none">{mood.emoji}</span>
                         {mood.label}
                       </button>
                     );
@@ -122,13 +108,13 @@ export default function OnboardingModal({ isOpen, onComplete }: OnboardingModalP
                 </div>
               </section>
 
-              {/* Genres */}
+              {/* Thể loại yêu thích */}
               <section>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-bold text-[#A08060]">Thể loại yêu thích</h2>
-                  <div className="bg-[#2C1F14] border border-[#C9935A]/30 text-[#C9935A] px-3 py-1 rounded-full text-xs font-medium">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="font-semibold text-xl text-[#C4A98D]">Thể loại yêu thích</h2>
+                  <span className="border border-[#45372B] rounded-full px-3 py-1 text-sm text-[#9B8C7E]">
                     {selectedGenres.length}/3
-                  </div>
+                  </span>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   {GENRES.map((genre) => {
@@ -137,10 +123,10 @@ export default function OnboardingModal({ isOpen, onComplete }: OnboardingModalP
                       <button
                         key={genre}
                         onClick={() => toggleSelection(genre, selectedGenres, setSelectedGenres)}
-                        className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
+                        className={`px-4 py-2 rounded-full font-medium text-sm transition-all duration-200 hover:scale-105 ${
                           isSelected
-                            ? "bg-[#C9935A] border border-[#C9935A] text-[#100C08] shadow-[0_0_12px_rgba(201,147,90,0.4)]"
-                            : "bg-[#2C1F14] border border-[#C9935A]/30 text-[#FAF3EC] hover:border-[#E8B48A] hover:text-[#E8B48A] hover:shadow-[0_0_8px_rgba(232,180,138,0.3)]"
+                            ? "bg-[#D4A373] border border-[#D4A373] text-[#181310] shadow-[0_0_16px_rgba(212,163,115,0.35)]"
+                            : "bg-[#282019] border border-[#3D3126] text-[#E8D9C8]"
                         }`}
                       >
                         {genre}
@@ -151,15 +137,15 @@ export default function OnboardingModal({ isOpen, onComplete }: OnboardingModalP
               </section>
             </div>
 
-            {/* Bottom Button — absolute with gradient fade */}
-            <div className="p-6 shrink-0 bg-gradient-to-t from-[#1E1610] via-[#1E1610] to-transparent absolute bottom-0 w-full rounded-b-3xl">
+            {/* CTA */}
+            <div className="absolute bottom-0 w-full p-6 rounded-b-3xl bg-gradient-to-t from-[#181310] via-[#181310] to-transparent">
               <button
                 disabled={!isValid || isSaving}
                 onClick={handleSave}
-                className={`w-full py-4 rounded-2xl font-semibold text-lg transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-[#C9935A] focus:ring-offset-2 focus:ring-offset-[#1E1610] ${
+                className={`w-full py-4 rounded-2xl font-bold text-lg transition-all duration-200 bg-[#D4A373] text-[#181310] ${
                   isValid
-                    ? "bg-[#C9935A] text-[#100C08] hover:scale-[1.02] active:scale-[0.98]"
-                    : "bg-[#C9935A]/50 text-[#100C08]/70 cursor-not-allowed"
+                    ? "hover:scale-[1.02] active:scale-[0.98] shadow-lg"
+                    : "opacity-50 cursor-not-allowed"
                 }`}
               >
                 {isSaving ? "Đang lưu..." : "Bắt đầu khám phá"}
