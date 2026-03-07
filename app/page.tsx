@@ -1,37 +1,48 @@
 "use client";
 
 import { useState } from "react";
-import SwipeFeed from "@/components/feed/SwipeFeed";
-import BottomNavBar from "@/components/ui/BottomNavBar";
-import DesktopHeader from "@/components/layout/DesktopHeader";
-import DesktopSidebar from "@/components/layout/DesktopSidebar";
-import OnboardingModal from "@/components/ui/OnboardingModal";
+import SwipeFeed from "@/features/feed/components/swipe-feed";
+import BottomNavBar from "@/components/layout/bottom-nav-bar";
+import DesktopHeader from "@/components/layout/desktop-header";
+import DesktopSidebar from "@/components/layout/desktop-sidebar";
+import OnboardingModal from "@/features/onboarding/components/onboarding-modal";
+import { useFeedStore } from "@/stores/feed";
+import { usePreferencesStore } from "@/stores/preferences";
 
 export default function Home() {
-  const [showOnboarding, setShowOnboarding] = useState(true); // Default true for mock demonstration
+  const { onboardingCompleted } = usePreferencesStore();
+  const [showOnboarding, setShowOnboarding] = useState(!onboardingCompleted);
+  const { feedType } = useFeedStore();
 
   return (
     <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-[var(--bg-primary)]">
-      {/* ── Desktop Header ── */}
       <DesktopHeader />
 
       <div className="flex flex-1 overflow-hidden md:pt-[60px]">
-        {/* ── Desktop Sidebar ── */}
         <DesktopSidebar />
 
-        {/* ── Main Content Area ── */}
-        <main className="flex-1 flex justify-center items-center w-full relative md:ml-[240px]">
-          {/* Feed Container - Full on mobile, centered 9:16 card on desktop */}
-          <div className="relative w-full h-full md:w-[420px] md:h-[calc(100vh-120px)] md:my-auto md:rounded-2xl md:overflow-hidden md:shadow-[0_0_40px_rgba(0,0,0,0.8)] md:border md:border-[var(--border-muted)] bg-black transition-all">
-            <SwipeFeed />
-            
-            {/* Absolute overlay for mobile/feed bounded modals */}
-            <OnboardingModal isOpen={showOnboarding} onComplete={() => setShowOnboarding(false)} />
+        <main
+          className="flex-1 flex justify-center items-center w-full relative md:ml-[240px]"
+          style={{ background: "var(--bg-primary)" }}
+        >
+          <div
+            className="relative w-full h-full md:rounded-2xl md:overflow-hidden"
+            style={{
+              maxWidth: 480,
+              height: "100%",
+              boxShadow: "0 0 80px rgba(0, 0, 0, 0.7)",
+              background: "#000",
+            }}
+          >
+            <SwipeFeed feedType={feedType} />
+            <OnboardingModal
+              isOpen={showOnboarding}
+              onComplete={() => setShowOnboarding(false)}
+            />
           </div>
         </main>
       </div>
 
-      {/* ── Mobile Bottom Nav ── */}
       <BottomNavBar />
     </div>
   );

@@ -17,7 +17,6 @@ export default function Avatar({
 
   return (
     <div className={`relative ${className}`} style={{ width: size, height: size }}>
-      {/* Avatar circle */}
       <div
         style={{
           width: size,
@@ -39,7 +38,6 @@ export default function Avatar({
         {initials}
       </div>
 
-      {/* Follow badge */}
       {showBadge && (
         <div
           style={{

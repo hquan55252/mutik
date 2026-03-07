@@ -1,0 +1,38 @@
+import type { Song } from "@/types/song";
+
+export function makeSong(overrides: Partial<Song> = {}): Song {
+  return {
+    id: "test-1",
+    title: "Test Song",
+    artist: "Test Artist",
+    artistId: "artist-1",
+    album: "Test Album",
+    duration: 180,
+    snippetStart: 30,
+    snippetEnd: 60,
+    previewUrl: "https://example.com/preview.mp3",
+    fullUrl: "https://example.com/full.mp3",
+    provider: "spotify",
+    providerId: "test-1",
+    providerIds: {},
+    externalUrl: null,
+    spotifyId: null,
+    hasPreview: true,
+    hasFullTrack: true,
+    waveform: [],
+    gradientFrom: "#000",
+    gradientVia: "#333",
+    gradientTo: "#666",
+    likes: 10,
+    comments: 5,
+    saves: 3,
+    shares: 2,
+    plays: 100,
+    username: "testuser",
+    userAvatar: "/avatar.jpg",
+    caption: "Test caption",
+    genre: "Pop",
+    moods: ["Chill"],
+    ...overrides,
+  };
+}

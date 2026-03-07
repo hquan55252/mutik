@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { Playfair_Display, DM_Sans, Geist } from "next/font/google";
+import { Playfair_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { ClientProviders } from "@/components/providers/client-providers";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -27,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn(playfair.variable, dmSans.variable, "font-sans", geist.variable)}>
+    <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${dmSans.variable}`}>
       <head>
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
@@ -36,7 +34,9 @@ export default function RootLayout({
       </head>
       <body className="antialiased bg-[var(--bg-primary)] text-[var(--text-primary)]" style={{ fontFamily: "var(--font-dm-sans)" }}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-          {children}
+          <ClientProviders>
+            {children}
+          </ClientProviders>
         </ThemeProvider>
       </body>
     </html>
