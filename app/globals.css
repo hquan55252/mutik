@@ -1,7 +1,39 @@
 @import "tailwindcss";
 
-/* ─── Velvet Mocha Design Tokens ─────────────────────────────────────────── */
+@theme {
+  --font-sans: var(--font-dm-sans), sans-serif;
+  --font-display: var(--font-playfair), serif;
+}
+/* ─── Light Theme Setup (Vanilla Latte) ───────── */
 :root {
+  /* Backgrounds */
+  --bg-primary: #FAF3EC;
+  --bg-surface: #F5EAE0;
+  --bg-card: #EFE1D2;
+  --bg-overlay: rgba(250, 243, 236, 0.6);
+
+  /* Accents */
+  --accent-primary: #B26A38;
+  --accent-secondary: #C88A58;
+  --accent-glow: #E8C1A0;
+  --accent-muted: rgba(178, 106, 56, 0.15);
+
+  /* Text */
+  --text-primary: #2C1F14;
+  --text-secondary: #5C4030;
+  --text-muted: #8E6C52;
+
+  /* Borders */
+  --border-subtle: rgba(178, 106, 56, 0.12);
+  --border-muted: rgba(178, 106, 56, 0.06);
+
+  /* Shadows */
+  --shadow-glow: 0 0 32px rgba(178, 106, 56, 0.25);
+  --shadow-card: 0 8px 32px rgba(178, 106, 56, 0.15);
+}
+
+/* ─── Dark Theme Setup (Velvet Mocha) ───────── */
+.dark {
   /* Backgrounds */
   --bg-primary: #100C08;
   --bg-surface: #1E1610;

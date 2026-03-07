@@ -7,6 +7,7 @@ import DesktopSidebar from "@/components/layout/DesktopSidebar";
 import DesktopHeader from "@/components/layout/DesktopHeader";
 import { mockSongs } from "@/data/mockSongs";
 import { BookmarkIcon, HeartIcon } from "@/components/icons";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<"liked" | "saved">("saved");
@@ -49,6 +50,9 @@ export default function ProfilePage() {
               <button className="h-10 px-4 rounded-md font-medium text-[15px] bg-[var(--bg-surface)] hover:bg-[var(--bg-card)] border border-[var(--border-subtle)] transition-colors">
                 Chia sẻ
               </button>
+              <div className="md:hidden flex items-center">
+                 <ThemeToggle />
+              </div>
             </div>
           </div>
 

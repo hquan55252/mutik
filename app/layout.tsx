@@ -1,29 +1,21 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
 const playfair = Playfair_Display({
-  variable: "--font-display",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-playfair",
 });
 
 const dmSans = DM_Sans({
-  variable: "--font-body",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  variable: "--font-dm-sans",
 });
 
 export const metadata: Metadata = {
   title: "Mutik — Lướt nhạc theo cảm xúc",
-  description: "Khám phá âm nhạc theo cách mới — vuốt để nghe, thích để lưu.",
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  description: "Trải nghiệm nghe nhạc cá nhân hóa, khám phá âm thanh mới với giao diện mượt mà.",
 };
 
 export default function RootLayout({
@@ -32,8 +24,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${playfair.variable} ${dmSans.variable}`}>
-      <body style={{ fontFamily: "var(--font-body)" }}>{children}</body>
+    <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${dmSans.variable}`}>
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="antialiased bg-[var(--bg-primary)] text-[var(--text-primary)]" style={{ fontFamily: "var(--font-dm-sans)" }}>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

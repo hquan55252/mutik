@@ -3,6 +3,7 @@
 import { HomeIcon, FriendsIcon, ProfileIcon } from "@/components/icons";
 import Avatar from "@/components/ui/Avatar";
 import { useState } from "react";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function DesktopSidebar() {
   const [activeTab, setActiveTab] = useState("forYou");
@@ -32,7 +33,7 @@ export default function DesktopSidebar() {
       </nav>
 
       {/* ── Suggested Accounts ── */}
-      <div className="px-4">
+      <div className="px-4 flex-1">
         <h3 className="text-[var(--text-muted)] text-xs font-semibold uppercase tracking-wider mb-4 px-2">
           Gợi ý tài khoản
         </h3>
@@ -42,6 +43,10 @@ export default function DesktopSidebar() {
           <SuggestedAccount username="@vu_official" name="Vũ." avatar="V" />
           <SuggestedAccount username="@tlinh" name="tlinh" avatar="TL" />
         </div>
+      </div>
+
+      <div className="px-6 py-4 mt-auto border-t border-[var(--border-muted)]">
+        <ThemeToggle />
       </div>
     </aside>
   );
