@@ -72,8 +72,9 @@ import { MockPlaybackEngine } from "./engines/mock-engine";
 import { HtmlAudioPlaybackEngine } from "./engines/html-audio-engine";
 
 // ─── Engine selection ──────────────────────────────────────────────
-// Flip to "html-audio" when the backend delivers real audio URLs.
-const ACTIVE_ENGINE: PlaybackEngineType = "mock";
+// "html-audio" uses real HTMLAudioElement for playable provider URLs.
+// "mock" uses timer simulation (no real audio). Useful for UI-only dev.
+const ACTIVE_ENGINE: PlaybackEngineType = "html-audio";
 
 // ─── Callback types (unchanged from previous API) ─────────────────
 type ProgressCallback = (progress: PlaybackProgress) => void;
@@ -94,17 +95,27 @@ export class PlaybackController implements PlaybackEngineDelegate {
 
   // ─── Engine ────────────────────────────────────────────────────────
   private engine: PlaybackEngine;
+  private volume = 1;
 
   // ─── External subscribers (PlaybackBridge) ─────────────────────────
   private onProgress: ProgressCallback | null = null;
   private onStatus: StatusCallback | null = null;
   private onSongChange: SongChangeCallback | null = null;
 
-  constructor(engineType: PlaybackEngineType = ACTIVE_ENGINE) {
-    this.engine =
-      engineType === "html-audio"
-        ? new HtmlAudioPlaybackEngine(this)
-        : new MockPlaybackEngine(this);
+  constructor() {
+    // Engine selection
+    if (ACTIVE_ENGINE === "html-audio" && typeof window !== "undefined") {
+      this.engine = new HtmlAudioPlaybackEngine(this);
+    } else {
+      this.engine = new MockPlaybackEngine(this);
+    }
+
+    if (typeof window !== "undefined") {
+      const savedVol = localStorage.getItem("mutik-volume");
+      if (savedVol) {
+        this.volume = parseFloat(savedVol);
+      }
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -116,6 +127,7 @@ export class PlaybackController implements PlaybackEngineDelegate {
       this.emitStatus("playing");
       this.engine.play();
     }
+    this.engine.setVolume(this.volume);
   }
 
   onEngineTimeUpdate(elapsedMs: number): void {
@@ -301,6 +313,20 @@ export class PlaybackController implements PlaybackEngineDelegate {
   stop() {
     this.stopInternal();
     this.onSongChange?.(null, "preview", "forYou");
+  }
+
+  setVolume(volume: number) {
+    this.volume = Math.max(0, Math.min(1, volume));
+    this.engine.setVolume(this.volume);
+
+    if (typeof window !== "undefined") {
+      localStorage.setItem("mutik-volume", this.volume.toString());
+    }
+
+    // Attempt to notify store bridge indirectly (if hooked up)
+    // Normally hooks read store, we just rely on useAudioPlayer passing it if needed,
+    // actually we can just manually dispatch to the store right here since the controller is a singleton
+    // but the store is client-side. The hook `useAudioPlayer` will just call store.
   }
 
   // ═══════════════════════════════════════════════════════════════════

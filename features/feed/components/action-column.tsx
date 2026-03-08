@@ -18,8 +18,8 @@ interface ActionColumnProps {
 }
 
 export default function ActionColumn({ song }: ActionColumnProps) {
-  const liked = useLibraryStore((s) => s.likedIds.has(song.id));
-  const saved = useLibraryStore((s) => s.savedIds.has(song.id));
+  const liked = useLibraryStore((s) => s.likedIds.includes(song.id));
+  const saved = useLibraryStore((s) => s.savedIds.includes(song.id));
   const likePending = useMutationStore((s) => s.isPending(`like:${song.id}`));
   const savePending = useMutationStore((s) => s.isPending(`save:${song.id}`));
   const [commentsOpen, setCommentsOpen] = useState(false);

@@ -17,12 +17,16 @@ import type { PlaybackEngine, PlaybackEngineDelegate, EngineLoadConfig } from ".
  */
 export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   private delegate: PlaybackEngineDelegate;
-  private audio: HTMLAudioElement | null = null;
+  private audio: HTMLAudioElement;
   private startTimeSec = 0;
   private durationMs = 0;
+  private currentVolume = 1;
 
   constructor(delegate: PlaybackEngineDelegate) {
     this.delegate = delegate;
+    this.audio = new Audio();
+    this.audio.preload = "auto";
+    this.bindEvents();
   }
 
   load(config: EngineLoadConfig) {
@@ -36,18 +40,24 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
     this.startTimeSec = config.startTimeMs / 1000;
     this.durationMs = config.durationMs;
 
-    this.audio = new Audio();
-    this.audio.preload = "auto";
-    this.bindEvents();
+    this.audio.volume = this.currentVolume;
     this.audio.src = config.src;
+    this.audio.load();
 
     if (this.startTimeSec > 0) {
       this.audio.currentTime = this.startTimeSec;
     }
+    
+    // Attempt to start playback immediately to improve start time latency
+    // and bind to user interaction context. It may throw NotAllowedError if locked.
+    this.audio.play().catch(() => {
+      // We ignore this here because `onCanPlay` -> `onEngineReady` will safely
+      // retry playback and handle the autoplay block properly via the controller.
+    });
   }
 
   play() {
-    this.audio?.play().catch((e: DOMException) => {
+    this.audio.play().catch((e: DOMException) => {
       if (e.name === "NotAllowedError") {
         this.delegate.onEngineError("autoplay_blocked");
       } else {
@@ -57,14 +67,18 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   }
 
   pause() {
-    this.audio?.pause();
+    this.audio.pause();
   }
 
   seekTo(elapsedMs: number) {
-    if (!this.audio) return;
     const clamped = Math.max(0, Math.min(elapsedMs, this.durationMs));
     this.audio.currentTime = this.startTimeSec + clamped / 1000;
     this.delegate.onEngineTimeUpdate(clamped);
+  }
+
+  setVolume(volume: number) {
+    this.currentVolume = Math.max(0, Math.min(1, volume));
+    this.audio.volume = this.currentVolume;
   }
 
   stop() {
@@ -73,12 +87,14 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
 
   destroy() {
     this.teardown();
+    this.unbindEvents();
+    this.audio.src = "";
+    this.audio.load();
   }
 
   // ─── Native event handlers ──────────────────────────────────────
 
   private bindEvents() {
-    if (!this.audio) return;
     this.audio.addEventListener("loadedmetadata", this.onLoadedMetadata);
     this.audio.addEventListener("canplay", this.onCanPlay);
     this.audio.addEventListener("timeupdate", this.onTimeUpdate);
@@ -88,7 +104,6 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   }
 
   private unbindEvents() {
-    if (!this.audio) return;
     this.audio.removeEventListener("loadedmetadata", this.onLoadedMetadata);
     this.audio.removeEventListener("canplay", this.onCanPlay);
     this.audio.removeEventListener("timeupdate", this.onTimeUpdate);
@@ -98,12 +113,7 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   }
 
   private teardown() {
-    if (!this.audio) return;
     this.audio.pause();
-    this.unbindEvents();
-    this.audio.src = "";
-    this.audio.load();
-    this.audio = null;
     this.startTimeSec = 0;
     this.durationMs = 0;
   }
@@ -111,7 +121,7 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   private onLoadedMetadata = () => {
     // audio.duration is now valid — could cross-check with config.durationMs.
     // Seek to start position if it wasn't applied before metadata loaded.
-    if (this.audio && this.startTimeSec > 0 && this.audio.currentTime < this.startTimeSec) {
+    if (this.startTimeSec > 0 && this.audio.currentTime < this.startTimeSec) {
       this.audio.currentTime = this.startTimeSec;
     }
   };
@@ -121,7 +131,6 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   };
 
   private onTimeUpdate = () => {
-    if (!this.audio) return;
     const elapsed = (this.audio.currentTime - this.startTimeSec) * 1000;
     this.delegate.onEngineTimeUpdate(Math.max(0, elapsed));
   };
@@ -135,7 +144,7 @@ export class HtmlAudioPlaybackEngine implements PlaybackEngine {
   };
 
   private onError = () => {
-    const mediaError = this.audio?.error;
+    const mediaError = this.audio.error;
     const code = mediaError?.code;
     const msg = mediaError?.message;
     this.delegate.onEngineError(

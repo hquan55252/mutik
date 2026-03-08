@@ -9,7 +9,7 @@ const ENGINE_READY_MS = 80;
 const TICK_MS = 100;
 
 function createController() {
-  const ctrl = new PlaybackController("mock");
+  const ctrl = (PlaybackController as any).instance || new (PlaybackController as any)();
   const statuses: PlaybackStatus[] = [];
   const progresses: PlaybackProgress[] = [];
   const songChanges: { song: Song | null; mode: PlaybackMode; source: PlaybackSource }[] = [];
@@ -30,6 +30,7 @@ describe("PlaybackController", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    (PlaybackController as any).instance = undefined; // reset singleton if implemented as such
   });
 
   // ─── Load & basic transitions ──────────────────────────────────────

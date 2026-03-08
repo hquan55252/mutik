@@ -10,12 +10,12 @@ import { useAsync } from "@/hooks/use-async";
 import ErrorState from "@/components/ui/error-state";
 import { MOODS, GENRES, MAX_SELECTIONS } from "../constants";
 import type { OnboardingModalProps } from "../types";
+import { useAuthStore } from "@/stores/auth";
 
 const genreTags = GENRES.map((g) => ({ id: g, label: g }));
 
 export default function OnboardingModal({
   isOpen,
-  onComplete,
 }: OnboardingModalProps) {
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
@@ -28,17 +28,17 @@ export default function OnboardingModal({
     set(list.includes(id) ? list.filter((i) => i !== id) : [...list, id]);
   };
 
-  const setPreferences = usePreferencesStore((s) => s.setPreferences);
+  const saveForUser = usePreferencesStore((s) => s.saveForUser);
+  const user = useAuthStore((s) => s.user);
 
-  // TODO: When real API is ready, saveUserPreferences will POST to backend.
+  // Preferences are persisted locally via zustand/persist
   const saveOp = useAsync(saveUserPreferences);
 
   const handleSave = async () => {
-    if (!selectedMoods.length || !selectedGenres.length) return;
+    if (!selectedMoods.length || !selectedGenres.length || !user) return;
     const result = await saveOp.execute(selectedMoods, selectedGenres);
     if (result) {
-      setPreferences(selectedMoods, selectedGenres);
-      onComplete();
+      saveForUser(user.id, selectedMoods, selectedGenres);
     }
   };
 

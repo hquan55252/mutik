@@ -94,7 +94,7 @@ export interface AudiusTrackDTO {
   id: string;
   title: string;
   user: AudiusUserDTO;
-  duration: number;
+  duration: number;        // seconds
   artwork?: AudiusArtworkDTO;
   description?: string;
   genre: string;
@@ -103,8 +103,9 @@ export interface AudiusTrackDTO {
   play_count: number;
   favorite_count: number;
   repost_count: number;
-  permalink: string;
+  permalink: string;       // e.g. "/handle/slug"
   is_streamable: boolean;
+  stream?: { url: string; mirrors?: string[] };  // signed stream URL from API
 }
 
 export interface AudiusSearchResponseDTO {

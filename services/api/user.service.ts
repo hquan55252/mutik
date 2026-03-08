@@ -1,48 +1,37 @@
 /**
  * User / Preferences Service
  *
- * Endpoints:
- *   POST /user/preferences → SavePreferencesResponse
+ * Architecture: frontend-only, local persistence.
  *
- * TODO (backend): Uncomment real API calls and remove mock block.
+ * User preferences (moods, genres, onboarding) are stored in the
+ * preferences Zustand store with localStorage persistence.
+ * This service exists for backward compatibility with components
+ * that call saveUserPreferences as an async action.
  */
 
 import type {
   SavePreferencesRequest,
   SavePreferencesResponse,
-  ApiEnvelope,
 } from "@/types/contracts";
-import { MOCK_DELAY_MS } from "../config";
-import { wrapOk, unwrap } from "./envelope";
-
-// ─── REAL API (uncomment when backend is ready) ──────────────────────
-/*
-import { apiClient } from "./client";
-
-async function saveUserPreferencesRaw(req: SavePreferencesRequest): Promise<ApiEnvelope<SavePreferencesResponse>> {
-  return apiClient!.rawPost("/user/preferences", req);
-}
-*/
-
-// ─── MOCK ────────────────────────────────────────────────────────────
-async function saveUserPreferencesMock(
-  req: SavePreferencesRequest,
-): Promise<ApiEnvelope<SavePreferencesResponse>> {
-  await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
-  return wrapOk<SavePreferencesResponse>({
-    success: true,
-    preferences: {
-      moods: req.moods,
-      genres: req.genres,
-      onboardingCompleted: true,
-    },
-  });
-}
 
 // ─── PUBLIC API ──────────────────────────────────────────────────────
+
+/**
+ * Save user preferences.
+ * In the frontend-only architecture, this is a no-op confirmation —
+ * actual persistence happens via the zustand/persist middleware
+ * in the preferences store.
+ */
 export async function saveUserPreferences(
   moods: string[],
   genres: string[],
 ): Promise<SavePreferencesResponse> {
-  return unwrap(await saveUserPreferencesMock({ moods, genres }));
+  return {
+    success: true,
+    preferences: {
+      moods,
+      genres,
+      onboardingCompleted: true,
+    },
+  };
 }

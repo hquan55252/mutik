@@ -30,8 +30,7 @@ export default function ProfilePage() {
   const { following } = useSocialStore();
   const { playSong } = useAudioPlayer();
 
-  // --- Async profile loading via service layer ---
-  // TODO: When real API is ready, getUserProfile will fetch from backend.
+  // Profile is a local construct; library resolves IDs via provider adapters
   const {
     data: profile,
     isLoading: isProfileLoading,
@@ -39,8 +38,7 @@ export default function ProfilePage() {
     retry: retryProfile,
   } = useAsync(getUserProfile, { immediate: true });
 
-  // TODO: When real API is ready, getLibrary will fetch user's library from backend.
-  //       For now it resolves mock songs from IDs.
+  // Library resolves provider-qualified IDs via adapters, mock IDs via mockSongs
   const {
     data: library,
     isLoading: isLibraryLoading,
@@ -51,9 +49,9 @@ export default function ProfilePage() {
 
   // Load library when store IDs change
   useEffect(() => {
-    loadLibrary([...likedIds], [...savedIds], recentIds);
+    loadLibrary(likedIds, savedIds, recentIds);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [likedIds.size, savedIds.size, recentIds.length]);
+  }, [likedIds.length, savedIds.length, recentIds.length]);
 
   const isLoading = isProfileLoading || isLibraryLoading;
 
@@ -93,8 +91,8 @@ export default function ProfilePage() {
           ) : (
             <ProfileHeader
               profile={profile}
-              followingCount={following.size}
-              likeCount={likedIds.size}
+              followingCount={following.length}
+              likeCount={likedIds.length}
               onEditOpen={() => setEditOpen(true)}
             />
           )}

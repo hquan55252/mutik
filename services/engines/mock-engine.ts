@@ -57,6 +57,10 @@ export class MockPlaybackEngine implements PlaybackEngine {
     this.delegate.onEngineTimeUpdate(this.currentMs);
   }
 
+  setVolume(volume: number) {
+    // no-op for mock engine
+  }
+
   stop() {
     this.clearTimer();
     this.clearReady();

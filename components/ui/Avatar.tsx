@@ -15,6 +15,8 @@ export default function Avatar({
 }: AvatarProps) {
   const bg = `linear-gradient(135deg, ${gradientColors.join(", ")})`;
 
+  const isImage = initials.startsWith("http") || initials.startsWith("/");
+
   return (
     <div className={`relative ${className}`} style={{ width: size, height: size }}>
       <div
@@ -22,7 +24,7 @@ export default function Avatar({
           width: size,
           height: size,
           borderRadius: "50%",
-          background: bg,
+          background: isImage ? "transparent" : bg,
           border: "2px solid var(--text-primary)",
           display: "flex",
           alignItems: "center",
@@ -33,9 +35,19 @@ export default function Avatar({
           color: "var(--text-primary)",
           letterSpacing: "0.02em",
           userSelect: "none",
+          overflow: "hidden", // Ensure image clips to border radius
         }}
       >
-        {initials}
+        {isImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={initials}
+            alt="Avatar"
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          initials
+        )}
       </div>
 
       {showBadge && (

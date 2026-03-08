@@ -14,6 +14,7 @@ import { ChevronUpIcon } from "@/components/icons";
 import { useSocialStore } from "@/stores/social";
 import { useLibraryStore } from "@/stores/library";
 import { usePreferencesStore } from "@/stores/preferences";
+import { useAuthStore } from "@/stores/auth";
 import { useAudioPlayer } from "@/hooks/use-audio-player";
 import { usePlayerStore } from "@/stores/player";
 import { useAsync } from "@/hooks/use-async";
@@ -33,14 +34,13 @@ interface SwipeFeedProps {
 
 export default function SwipeFeed({ feedType = "forYou" }: SwipeFeedProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [direction, setDirection] = useState<1 | -1>(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const dragY = useMotionValue(0);
-  const opacity = useTransform(dragY, [-100, 0, 100], [0.6, 1, 0.6]);
   const containerRef = useRef<HTMLDivElement>(null);
   const { following } = useSocialStore();
   const { addRecent } = useLibraryStore();
-  const { selectedMoods, selectedGenres, onboardingCompleted } = usePreferencesStore();
+  const user = useAuthStore((s) => s.user);
+  const getForUser = usePreferencesStore((s) => s.getForUser);
+  const { selectedMoods, selectedGenres, onboardingCompleted } = getForUser(user?.id);
   const { playSong } = useAudioPlayer();
   const setFeedCardVisible = usePlayerStore((s) => s.setFeedCardVisible);
 
@@ -49,12 +49,11 @@ export default function SwipeFeed({ feedType = "forYou" }: SwipeFeedProps) {
     return () => setFeedCardVisible(false);
   }, [setFeedCardVisible]);
 
-  // --- Async feed loading via service layer ---
+  // Feed loading — uses provider data when available, mock fallback otherwise
   const fetchFeed = useCallback(async (): Promise<Song[]> => {
     const req: GetFeedRequest = { feedType };
-    // TODO (backend): Remove followingUsernames param — server reads from session
     const response = feedType === "following"
-      ? await getFollowingFeed(req, [...following])
+      ? await getFollowingFeed(req, following)
       : await getForYouFeed(req);
     return response.items.map((item) => item.song);
   }, [feedType, following]);
@@ -92,15 +91,18 @@ export default function SwipeFeed({ feedType = "forYou" }: SwipeFeedProps) {
 
   // Load next batch when near the end
   useEffect(() => {
-    if (currentIndex >= loadedCount - LOAD_MORE_THRESHOLD && loadedCount < songList.length && !isLoadingMore) {
+    if (currentIndex >= loadedCount - LOAD_MORE_THRESHOLD && loadedCount < songList.length) {
       setIsLoadingMore(true);
       const timer = setTimeout(() => {
         setLoadedCount((prev) => Math.min(prev + BATCH_SIZE, songList.length));
         setIsLoadingMore(false);
       }, 400);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        setIsLoadingMore(false);
+      };
     }
-  }, [currentIndex, loadedCount, songList.length, isLoadingMore]);
+  }, [currentIndex, loadedCount, songList.length]);
 
   const total = songs.length;
   const safeIndex = Math.min(currentIndex, Math.max(0, total - 1));
@@ -122,59 +124,46 @@ export default function SwipeFeed({ feedType = "forYou" }: SwipeFeedProps) {
     playSong(song, "preview", source);
   }, [song, feedType, playSong]);
 
-  const goNext = () => {
-    if (currentIndex < total - 1) {
-      setDirection(1);
-      setCurrentIndex((i) => i + 1);
-    }
-  };
+  const goNext = useCallback(() => {
+    setCurrentIndex((i) => (i < total - 1 ? i + 1 : i));
+  }, [total]);
 
-  const goPrev = () => {
-    if (currentIndex > 0) {
-      setDirection(-1);
-      setCurrentIndex((i) => i - 1);
-    }
-  };
+  const goPrev = useCallback(() => {
+    setCurrentIndex((i) => (i > 0 ? i - 1 : i));
+  }, []);
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y < -SWIPE_THRESHOLD) goNext();
     else if (info.offset.y > SWIPE_THRESHOLD) goPrev();
-    dragY.set(0);
   };
 
-  // Throttled wheel handler — one song change per scroll gesture
+  // Native wheel handler — one song change per scroll gesture
   const wheelLock = useRef(false);
-  const handleWheel = useCallback(
-    (e: React.WheelEvent) => {
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const onNativeWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (wheelLock.current) return;
-      wheelLock.current = true;
+      if (Math.abs(e.deltaY) < 15) return; // Ignore micro-scrolls from trackpad
 
+      wheelLock.current = true;
       if (e.deltaY > 0) goNext();
       else if (e.deltaY < 0) goPrev();
 
       setTimeout(() => {
         wheelLock.current = false;
-      }, 650);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentIndex]
-  );
+      }, 500); // reduced timeout slightly to feel more responsive
+    };
 
-  const variants = {
-    enter: (dir: number) => ({
-      y: dir > 0 ? "100%" : "-100%",
-      opacity: 0,
-    }),
-    center: {
-      y: 0,
-      opacity: 1,
-    },
-    exit: (dir: number) => ({
-      y: dir > 0 ? "-100%" : "100%",
-      opacity: 0,
-    }),
-  };
+    el.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onNativeWheel);
+  }, [goNext, goPrev]);
+
+  const windowStart = Math.max(0, safeIndex - 2);
+  const windowEnd = Math.min(total - 1, safeIndex + 2);
+  const visibleSongs = songs.slice(windowStart, windowEnd + 1);
 
   // --- Loading state ---
   if (isFeedLoading) {
@@ -198,7 +187,6 @@ export default function SwipeFeed({ feedType = "forYou" }: SwipeFeedProps) {
   return (
     <div
       ref={containerRef}
-      onWheel={handleWheel}
       style={{
         position: "relative",
         width: "100%",
@@ -207,32 +195,52 @@ export default function SwipeFeed({ feedType = "forYou" }: SwipeFeedProps) {
         touchAction: "none",
       }}
     >
-      <AnimatePresence initial={false} custom={direction} mode="sync">
-        <motion.div
-          key={song.id}
-          custom={direction}
-          variants={variants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{
-            y: { type: "spring", stiffness: 380, damping: 36 },
-            opacity: { duration: 0.25 },
-          }}
-          drag="y"
-          dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={0.18}
-          onDragEnd={handleDragEnd}
-          style={{
-            position: "absolute",
-            inset: 0,
-            y: dragY,
-            opacity,
-          }}
-        >
-          <SwipeCard song={song} isActive={true} />
-        </motion.div>
-      </AnimatePresence>
+      {/* Sliding Window Container */}
+      <motion.div
+        drag="y"
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={0.2}
+        onDragEnd={handleDragEnd}
+        animate={{ y: `-${safeIndex * 100}%` }}
+        transition={{ type: "spring", stiffness: 380, damping: 36 }}
+        style={{
+          width: "100%",
+          height: "100%",
+        }}
+      >
+        {visibleSongs.map((s) => {
+          const idx = songs.findIndex((x) => x.id === s.id);
+          return (
+            <div
+              key={s.id}
+              style={{
+                position: "absolute",
+                top: `${idx * 100}%`,
+                left: 0,
+                right: 0,
+                height: "100%",
+              }}
+            >
+              <SwipeCard song={s} isActive={idx === safeIndex} />
+            </div>
+          );
+        })}
+
+        {/* Loading skeleton appended at the end of the list */}
+        {isLoadingMore && (
+          <div
+            style={{
+              position: "absolute",
+              top: `${total * 100}%`,
+              left: 0,
+              right: 0,
+              height: "100%",
+            }}
+          >
+            <FeedLoadingSkeleton />
+          </div>
+        )}
+      </motion.div>
 
       {/* Progress dots */}
       <div

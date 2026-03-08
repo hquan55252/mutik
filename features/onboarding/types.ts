@@ -6,5 +6,4 @@ export interface MoodItem {
 
 export interface OnboardingModalProps {
   isOpen: boolean;
-  onComplete: () => void;
 }

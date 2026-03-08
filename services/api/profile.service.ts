@@ -1,29 +1,28 @@
 /**
  * Profile Service
  *
- * Endpoints:
- *   GET  /users/:id          → GetProfileResponse
- *   PUT  /users/:id          → UpdateProfileResponse
- *   GET  /users/:id/library  → GetLibraryResponse
- *   POST /artists/:id/follow → FollowArtistResponse
- *   DELETE /artists/:id/follow → FollowArtistResponse
+ * Architecture: frontend-only, local-persistence + provider-driven.
  *
- * TODO (backend): Uncomment real API calls and remove mock block.
+ * - User profile is a static local construct (no custom backend).
+ * - Library (liked/saved/recent songs) resolves IDs from local Zustand stores
+ *   by calling provider adapters for provider-qualified IDs (e.g. `audius:track:ZlwB7`)
+ *   and falling back to mock data for legacy IDs.
+ * - Followed artists are stored locally via the social store.
  */
 
 import type { Song } from "@/types/song";
 import type { Artist } from "@/types/artist";
+import type { MusicProvider } from "@/types/provider";
 import type {
   GetProfileResponse,
   UpdateProfileRequest,
   UpdateProfileResponse,
-  FollowArtistResponse,
-  ApiEnvelope,
 } from "@/types/contracts";
 import { mockSongs } from "@/data/mockSongs";
 import { mockArtists } from "@/data/mockArtists";
 import { MOCK_DELAY_MS } from "../config";
-import { wrapOk, unwrap } from "./envelope";
+// Import from barrel to ensure auto-registration
+import { getProvider } from "../providers";
 
 // Re-export legacy shapes for backward compat
 export type UserProfile = GetProfileResponse;
@@ -34,28 +33,8 @@ export interface ProfileLibrary {
   followedArtists: Artist[];
 }
 
-// ─── REAL API (uncomment when backend is ready) ──────────────────────
-/*
-import { apiClient } from "./client";
+// ─── Static local profile ────────────────────────────────────────────
 
-async function getUserProfileRaw(userId: string): Promise<ApiEnvelope<GetProfileResponse>> {
-  return apiClient!.rawGet(`/users/${userId}`);
-}
-async function updateProfileRaw(userId: string, data: UpdateProfileRequest): Promise<ApiEnvelope<UpdateProfileResponse>> {
-  return apiClient!.rawPut(`/users/${userId}`, data);
-}
-async function getLibraryRaw(userId: string): Promise<ApiEnvelope<ProfileLibrary>> {
-  return apiClient!.rawGet(`/users/${userId}/library`);
-}
-async function followArtistRaw(artistId: string): Promise<ApiEnvelope<FollowArtistResponse>> {
-  return apiClient!.rawPost(`/artists/${artistId}/follow`, {});
-}
-async function unfollowArtistRaw(artistId: string): Promise<ApiEnvelope<FollowArtistResponse>> {
-  return apiClient!.rawDelete(`/artists/${artistId}/follow`);
-}
-*/
-
-// ─── MOCK ────────────────────────────────────────────────────────────
 export const MOCK_USER_PROFILE: GetProfileResponse = {
   id: "user-1",
   displayName: "Melody Fan",
@@ -72,50 +51,63 @@ export const MOCK_USER_PROFILE: GetProfileResponse = {
   },
 };
 
-async function getUserProfileMock(): Promise<ApiEnvelope<GetProfileResponse>> {
-  await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
-  return wrapOk<GetProfileResponse>(MOCK_USER_PROFILE);
+// ─── Song ID Resolver ────────────────────────────────────────────────
+
+/**
+ * Parse a provider-qualified ID.
+ * Format: `<provider>:track:<providerTrackId>`
+ * Examples:
+ *   "audius:track:ZlwB7" → { provider: "audius", trackId: "ZlwB7" }
+ *   "spotify:track:abc"  → { provider: "spotify", trackId: "abc" }
+ * Returns null for legacy/mock IDs like "s1", "s2".
+ */
+function parseProviderSongId(id: string): { provider: MusicProvider; trackId: string } | null {
+  const parts = id.split(":");
+  if (parts.length >= 3 && parts[1] === "track") {
+    return { provider: parts[0] as MusicProvider, trackId: parts.slice(2).join(":") };
+  }
+  return null;
 }
 
-async function getLibraryMock(
-  likedIds: string[],
-  savedIds: string[],
-  recentIds: string[],
-): Promise<ApiEnvelope<ProfileLibrary>> {
-  await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
+/**
+ * Resolve a list of song IDs into canonical Song objects.
+ * - Provider-qualified IDs are resolved via the provider registry.
+ * - Legacy mock IDs are resolved from mockSongs.
+ * - Unresolvable IDs are silently dropped.
+ */
+async function resolveSongIds(ids: string[]): Promise<Song[]> {
+  if (ids.length === 0) return [];
 
-  const byId = (ids: string[]) =>
-    ids.map((id) => mockSongs.find((s) => s.id === id)).filter(Boolean) as Song[];
+  const results: (Song | null)[] = await Promise.all(
+    ids.map(async (id) => {
+      // Try provider-qualified resolution first
+      const parsed = parseProviderSongId(id);
+      if (parsed) {
+        const adapter = getProvider(parsed.provider);
+        if (adapter?.getSong) {
+          try {
+            return await adapter.getSong(parsed.trackId);
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
 
-  return wrapOk<ProfileLibrary>({
-    likedSongs: likedIds.length ? byId(likedIds) : mockSongs.slice(0, 4),
-    savedSongs: savedIds.length ? byId(savedIds) : mockSongs.slice(2, 6),
-    recentSongs: recentIds.length ? byId(recentIds) : mockSongs.slice(0, 6),
-    followedArtists: mockArtists.slice(0, 4),
-  });
-}
+      // Legacy mock fallback
+      return mockSongs.find((s) => s.id === id) ?? null;
+    }),
+  );
 
-async function followArtistMock(artistId: string): Promise<ApiEnvelope<FollowArtistResponse>> {
-  await new Promise((r) => setTimeout(r, 150));
-  const artist = mockArtists.find((a) => a.id === artistId);
-  return wrapOk<FollowArtistResponse>({
-    following: true,
-    followerCount: (artist?.followers ?? 0) + 1,
-  });
-}
-
-async function unfollowArtistMock(artistId: string): Promise<ApiEnvelope<FollowArtistResponse>> {
-  await new Promise((r) => setTimeout(r, 150));
-  const artist = mockArtists.find((a) => a.id === artistId);
-  return wrapOk<FollowArtistResponse>({
-    following: false,
-    followerCount: Math.max(0, (artist?.followers ?? 1) - 1),
-  });
+  return results.filter(Boolean) as Song[];
 }
 
 // ─── PUBLIC API ──────────────────────────────────────────────────────
+
 export async function getUserProfile(): Promise<GetProfileResponse> {
-  return unwrap(await getUserProfileMock());
+  // Profile is a static local construct. No backend call.
+  await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
+  return MOCK_USER_PROFILE;
 }
 
 export async function getLibrary(
@@ -123,25 +115,28 @@ export async function getLibrary(
   savedIds: string[],
   recentIds: string[],
 ): Promise<ProfileLibrary> {
-  return unwrap(await getLibraryMock(likedIds, savedIds, recentIds));
+  // Resolve IDs in parallel — provider songs fetched from APIs, mock songs from local data
+  const [likedSongs, savedSongs, recentSongs] = await Promise.all([
+    resolveSongIds(likedIds),
+    resolveSongIds(savedIds),
+    resolveSongIds(recentIds),
+  ]);
+
+  return {
+    likedSongs,
+    savedSongs,
+    recentSongs,
+    followedArtists: mockArtists.slice(0, 4), // TODO: resolve from provider adapters
+  };
 }
 
 export async function updateProfile(
   _userId: string,
   data: UpdateProfileRequest,
 ): Promise<UpdateProfileResponse> {
+  // Local-only profile update
   await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
-  return unwrap(
-    wrapOk<UpdateProfileResponse>({
-      profile: { ...MOCK_USER_PROFILE, ...data },
-    }),
-  );
-}
-
-export async function followArtist(artistId: string): Promise<FollowArtistResponse> {
-  return unwrap(await followArtistMock(artistId));
-}
-
-export async function unfollowArtist(artistId: string): Promise<FollowArtistResponse> {
-  return unwrap(await unfollowArtistMock(artistId));
+  return {
+    profile: { ...MOCK_USER_PROFILE, ...data },
+  };
 }

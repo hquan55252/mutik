@@ -16,6 +16,7 @@ import ErrorState from "@/components/ui/error-state";
 import type { Song } from "@/types/song";
 import type { Artist } from "@/types/artist";
 import FullPlayerModal from "@/features/feed/components/full-player-modal";
+import { usePlayerStore } from "@/stores/player";
 
 export default function SearchPage() {
   return (
@@ -37,9 +38,7 @@ function SearchPageContent() {
   const { recentQueries, addRecent, removeRecent, clearRecent } = useSearchStore();
   const { playSong } = useAudioPlayer();
 
-  // --- Async search via useAsync ---
-  // TODO: When real API is ready, searchAll will hit the network.
-  //       useAsync already handles loading, error, and retry.
+  // Search queries enabled providers in parallel and merges results
   const {
     data: results,
     isLoading: isSearching,
@@ -49,6 +48,13 @@ function SearchPageContent() {
     reset: resetSearch,
     retry: retrySearch,
   } = useAsync(searchAll);
+
+  const setIsSearchFocused = usePlayerStore((s) => s.setIsSearchFocused);
+
+  // Clear focus state when leaving the search page
+  useEffect(() => {
+    return () => setIsSearchFocused(false);
+  }, [setIsSearchFocused]);
 
   const searchResults: GroupedSearchResult = results ?? { songs: [], artists: [], genres: [], totalSongs: 0, totalArtists: 0 };
   const hasSearched = !!(results || isSearching || isSearchError);
@@ -111,6 +117,8 @@ function SearchPageContent() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
               placeholder="Tìm bài hát, nghệ sĩ, thể loại..."
               autoFocus
               style={{ width: "100%", height: 38, borderRadius: 20, border: "1.5px solid var(--accent-primary)", background: "var(--bg-surface)", padding: "0 40px 0 40px", fontSize: 14, color: "var(--text-primary)", outline: "none", fontFamily: "inherit" }}
@@ -138,6 +146,8 @@ function SearchPageContent() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setIsSearchFocused(true)}
+            onBlur={() => setIsSearchFocused(false)}
             placeholder="Tìm kiếm..."
             autoFocus
             style={{ width: "100%", height: 40, borderRadius: 20, border: "1.5px solid var(--accent-primary)", background: "var(--bg-surface)", padding: "0 36px 0 36px", fontSize: 14, color: "var(--text-primary)", outline: "none", fontFamily: "inherit" }}
@@ -335,8 +345,31 @@ function ArtistCard({ artist, onClick }: { artist: Artist; onClick: () => void }
       onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--accent-primary)"; }}
       onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border-subtle)"; }}
     >
-      <div style={{ width: 56, height: 56, borderRadius: "50%", background: `linear-gradient(135deg, ${artist.gradientFrom}, ${artist.gradientTo})`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, color: "#FAF3EC" }}>
-        {artist.avatar}
+      <div 
+        style={{ 
+          width: 56, 
+          height: 56, 
+          borderRadius: "50%", 
+          background: `linear-gradient(135deg, ${artist.gradientFrom}, ${artist.gradientTo})`, 
+          display: "flex", 
+          alignItems: "center", 
+          justifyContent: "center", 
+          fontSize: 16, 
+          fontWeight: 700, 
+          color: "#FAF3EC",
+          overflow: "hidden", // Prevents the image from spilling out
+          position: "relative"
+        }}
+      >
+        {artist.avatar ? (
+          <img 
+            src={artist.avatar} 
+            alt={artist.name} 
+            style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+          />
+        ) : (
+          artist.name.charAt(0).toUpperCase()
+        )}
       </div>
       <div style={{ textAlign: "center" }}>
         <p style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap" }}>

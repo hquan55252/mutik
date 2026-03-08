@@ -11,7 +11,7 @@ interface EditProfileModalProps {
   onClose: () => void;
 }
 
-// TODO: Replace with real updateProfile API call when backend is ready
+// Profile edit is local-only — no backend persistence
 async function updateProfileMock(_data: { displayName: string; bio: string }): Promise<{ success: boolean }> {
   await new Promise((r) => setTimeout(r, 800));
   return { success: true };

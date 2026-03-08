@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, type MouseEvent as RMouseEvent } from "react";
+import { useState, useRef, useCallback, useEffect, type MouseEvent as RMouseEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Song } from "@/types/song";
 import TopNavBar from "@/components/layout/top-nav-bar";
@@ -86,6 +86,28 @@ export default function SwipeCard({ song, isActive }: SwipeCardProps) {
   const handleCardPointerDown = () => {
     if (tapTimer.current) clearTimeout(tapTimer.current);
   };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if typing in an input (like search)
+      if (
+        document.activeElement &&
+        ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)
+      ) {
+        return;
+      }
+      
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      }
+    };
+
+    if (isActive) {
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [isActive, togglePlay]);
 
   return (
     <div
@@ -206,6 +228,8 @@ export default function SwipeCard({ song, isActive }: SwipeCardProps) {
               }}
             />
 
+            <VolumeControl />
+
             {/* Options button — top right */}
             <button
               onClick={(e) => { e.stopPropagation(); }}
@@ -240,57 +264,6 @@ export default function SwipeCard({ song, isActive }: SwipeCardProps) {
                   }}
                 />
               ))}
-            </button>
-
-            {/* Center play / pause button */}
-            <button
-              onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: 68,
-                height: 68,
-                borderRadius: "50%",
-                border: "none",
-                background: "rgba(250,243,236,0.15)",
-                backdropFilter: "blur(12px)",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                pointerEvents: "auto",
-                zIndex: 41,
-                boxShadow: "0 0 0 1px rgba(250,243,236,0.2), 0 4px 24px rgba(0,0,0,0.4)",
-                transition: "background 0.15s, transform 0.12s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(250,243,236,0.22)";
-                e.currentTarget.style.transform = "translate(-50%, -50%) scale(1.06)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "rgba(250,243,236,0.15)";
-                e.currentTarget.style.transform = "translate(-50%, -50%) scale(1)";
-              }}
-            >
-              {isPlaying ? (
-                <div style={{ display: "flex", gap: 6 }}>
-                  <div style={{ width: 4, height: 24, background: "#FAF3EC", borderRadius: 2 }} />
-                  <div style={{ width: 4, height: 24, background: "#FAF3EC", borderRadius: 2 }} />
-                </div>
-              ) : (
-                <div
-                  style={{
-                    width: 0,
-                    height: 0,
-                    borderTop: "12px solid transparent",
-                    borderBottom: "12px solid transparent",
-                    borderLeft: "22px solid #FAF3EC",
-                    marginLeft: 5,
-                  }}
-                />
-              )}
             </button>
           </motion.div>
         )}
@@ -455,5 +428,76 @@ function PlayPauseFlash({ isPlaying }: { isPlaying: boolean }) {
         />
       )}
     </motion.div>
+  );
+}
+
+/* ── Volume Control ── */
+function VolumeControl() {
+  const [isHovered, setIsHovered] = useState(false);
+  const volume = usePlayerStore((s) => s.volume);
+  const { setVolume } = useAudioPlayer();
+
+  return (
+    <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: "absolute",
+        top: 12,
+        right: 60, // Left of the options button
+        display: "flex",
+        alignItems: "center",
+        pointerEvents: "auto",
+        zIndex: 41,
+        background: "rgba(16,12,8,0.55)",
+        backdropFilter: "blur(8px)",
+        borderRadius: 18,
+        padding: "0 9px",
+        height: 36,
+        gap: 6,
+        transition: "width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)",
+        width: isHovered ? 120 : 36,
+        overflow: "hidden",
+      }}
+    >
+      <div 
+        onClick={(e) => { e.stopPropagation(); setVolume(volume > 0 ? 0 : 1); }}
+        style={{
+          display: "flex", alignItems: "center", justifyContent: "center",
+          cursor: "pointer", flexShrink: 0, width: 18
+        }}
+      >
+        <span
+          className="material-symbols-outlined"
+          style={{
+            color: "rgba(250,243,236,0.9)",
+            fontSize: 18,
+            fontVariationSettings: "'FILL' 1",
+          }}
+        >
+          {volume === 0 ? "volume_off" : volume < 0.5 ? "volume_down" : "volume_up"}
+        </span>
+      </div>
+
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value={volume}
+        onChange={(e) => setVolume(parseFloat(e.target.value))}
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          flex: 1,
+          accentColor: "#C9935A",
+          cursor: "pointer",
+          height: 4,
+          opacity: isHovered ? 1 : 0,
+          transition: "opacity 0.2s",
+          margin: 0,
+        }}
+      />
+    </div>
   );
 }

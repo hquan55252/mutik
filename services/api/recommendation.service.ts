@@ -1,30 +1,22 @@
 /**
  * Recommendation Service
  *
- * Endpoints:
- *   POST /recommendations → GetRecommendationsResponse
+ * Architecture: frontend-only, client-side scoring.
  *
- * Currently uses mock scoring rules:
+ * Uses simple scoring rules to personalize song order based on
+ * user preferences stored in local Zustand stores:
  *   - +2.0 if song.genre matches user preference
  *   - +1.5 if any song.mood matches user preference
  *   - +1.0 if song is from a followed artist
  *   - -0.5 if recently played (avoid repetition)
  *   - +0.0–0.5 random jitter
  *
- * TODO (backend): Replace with real ML/API recommendation endpoint.
- *   The backend should accept GetRecommendationsRequest (session context
- *   is read server-side from the auth token). Mock sends preferences
- *   explicitly to simulate what the backend already has access to.
+ * No backend recommendation API is used or planned.
  */
 
 import type { Song } from "@/types/song";
-import type {
-  GetRecommendationsResponse,
-  ApiEnvelope,
-} from "@/types/contracts";
 import { mockSongs } from "@/data/mockSongs";
 import { MOCK_DELAY_MS } from "../config";
-import { wrapOk, unwrap } from "./envelope";
 
 export interface RecommendationInput {
   userMoods: string[];
@@ -34,24 +26,13 @@ export interface RecommendationInput {
   limit?: number;
 }
 
-// ─── REAL API (uncomment when backend is ready) ──────────────────────
-/*
-import { apiClient } from "./client";
+// ─── CLIENT-SIDE SCORING ─────────────────────────────────────────────
 
-async function getRecommendationsRaw(
-  req: GetRecommendationsRequest,
-): Promise<ApiEnvelope<GetRecommendationsResponse>> {
-  return apiClient!.rawPost("/recommendations", req);
-}
-*/
-
-// ─── MOCK ────────────────────────────────────────────────────────────
-async function getRecommendationsMock(
+async function scoreAndRank(
+  songs: Song[],
   input: RecommendationInput,
-): Promise<ApiEnvelope<GetRecommendationsResponse>> {
-  await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
-
-  const scored = mockSongs.map((song) => {
+): Promise<Song[]> {
+  const scored = songs.map((song) => {
     let score = 0;
     if (input.userGenres.includes(song.genre)) score += 2;
     if (song.moods.some((m) => input.userMoods.includes(m))) score += 1.5;
@@ -61,24 +42,19 @@ async function getRecommendationsMock(
     return { song, score };
   });
 
-  const songs = scored
+  return scored
     .sort((a, b) => b.score - a.score)
     .slice(0, input.limit ?? 10)
     .map((s) => s.song);
-
-  return wrapOk<GetRecommendationsResponse>({
-    songs,
-    metadata: {
-      algorithm: "mock-scoring-v1",
-      generatedAt: new Date().toISOString(),
-    },
-  });
 }
 
 // ─── PUBLIC API ──────────────────────────────────────────────────────
+
 export async function getRecommendations(
   input: RecommendationInput,
 ): Promise<Song[]> {
-  const res = unwrap(await getRecommendationsMock(input));
-  return res.songs;
+  // Currently scores mock songs. When feed service provides real songs,
+  // this function can accept them as a parameter instead.
+  await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
+  return scoreAndRank(mockSongs, input);
 }

@@ -1,14 +1,11 @@
 "use client";
 
 import { create } from "zustand";
-
-// Pre-seed some liked/saved songs so the profile isn't empty on first load
-const INITIAL_LIKED = new Set(["1", "2", "9", "11"]);
-const INITIAL_SAVED = new Set(["3", "6", "11", "14"]);
+import { persist } from "zustand/middleware";
 
 interface LibraryStore {
-  likedIds: Set<string>;
-  savedIds: Set<string>;
+  likedIds: string[];
+  savedIds: string[];
   recentIds: string[]; // ordered newest-first, max 20
 
   isLiked: (id: string) => boolean;
@@ -18,33 +15,37 @@ interface LibraryStore {
   addRecent: (id: string) => void;
 }
 
-export const useLibraryStore = create<LibraryStore>((set, get) => ({
-  likedIds: INITIAL_LIKED,
-  savedIds: INITIAL_SAVED,
-  recentIds: ["1", "2", "3"],
+export const useLibraryStore = create<LibraryStore>()(
+  persist(
+    (set, get) => ({
+      likedIds: [],
+      savedIds: [],
+      recentIds: [],
 
-  isLiked: (id) => get().likedIds.has(id),
-  isSaved: (id) => get().savedIds.has(id),
+      isLiked: (id) => get().likedIds.includes(id),
+      isSaved: (id) => get().savedIds.includes(id),
 
-  toggleLike: (id) =>
-    set((state) => {
-      const next = new Set(state.likedIds);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return { likedIds: next };
+      toggleLike: (id) =>
+        set((state) => ({
+          likedIds: state.likedIds.includes(id)
+            ? state.likedIds.filter((i) => i !== id)
+            : [...state.likedIds, id],
+        })),
+
+      toggleSave: (id) =>
+        set((state) => ({
+          savedIds: state.savedIds.includes(id)
+            ? state.savedIds.filter((i) => i !== id)
+            : [...state.savedIds, id],
+        })),
+
+      addRecent: (id) =>
+        set((state) => ({
+          recentIds: [id, ...state.recentIds.filter((r) => r !== id)].slice(0, 20),
+        })),
     }),
-
-  toggleSave: (id) =>
-    set((state) => {
-      const next = new Set(state.savedIds);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return { savedIds: next };
-    }),
-
-  addRecent: (id) =>
-    set((state) => {
-      const filtered = state.recentIds.filter((r) => r !== id);
-      return { recentIds: [id, ...filtered].slice(0, 20) };
-    }),
-}));
+    {
+      name: "mutik-library",
+    },
+  ),
+);

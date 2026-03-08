@@ -1,25 +1,30 @@
 "use client";
 
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 interface SocialStore {
-  following: Set<string>;
+  following: string[];
   isFollowing: (username: string) => boolean;
   toggleFollow: (username: string) => void;
 }
 
-const INITIAL_FOLLOWING = new Set(["@jvke_official", "@edsheeran"]);
+export const useSocialStore = create<SocialStore>()(
+  persist(
+    (set, get) => ({
+      following: [],
 
-export const useSocialStore = create<SocialStore>((set, get) => ({
-  following: INITIAL_FOLLOWING,
+      isFollowing: (username) => get().following.includes(username),
 
-  isFollowing: (username) => get().following.has(username),
-
-  toggleFollow: (username) =>
-    set((state) => {
-      const next = new Set(state.following);
-      if (next.has(username)) next.delete(username);
-      else next.add(username);
-      return { following: next };
+      toggleFollow: (username) =>
+        set((state) => ({
+          following: state.following.includes(username)
+            ? state.following.filter((u) => u !== username)
+            : [...state.following, username],
+        })),
     }),
-}));
+    {
+      name: "mutik-social",
+    },
+  ),
+);

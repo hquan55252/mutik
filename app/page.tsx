@@ -8,10 +8,16 @@ import DesktopSidebar from "@/components/layout/desktop-sidebar";
 import OnboardingModal from "@/features/onboarding/components/onboarding-modal";
 import { useFeedStore } from "@/stores/feed";
 import { usePreferencesStore } from "@/stores/preferences";
+import { useAuthStore } from "@/stores/auth";
 
 export default function Home() {
-  const { onboardingCompleted } = usePreferencesStore();
-  const [showOnboarding, setShowOnboarding] = useState(!onboardingCompleted);
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hasCompletedForUser = usePreferencesStore((s) => s.hasCompletedForUser);
+  
+  // Show onboarding strictly if user is authenticated and hasn't completed it yet
+  const showOnboarding = Boolean(isAuthenticated && user && !hasCompletedForUser(user.id));
+
   const { feedType } = useFeedStore();
 
   return (
@@ -35,10 +41,7 @@ export default function Home() {
             }}
           >
             <SwipeFeed feedType={feedType} />
-            <OnboardingModal
-              isOpen={showOnboarding}
-              onComplete={() => setShowOnboarding(false)}
-            />
+            <OnboardingModal isOpen={showOnboarding} />
           </div>
         </main>
       </div>

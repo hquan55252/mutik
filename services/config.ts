@@ -1,6 +1,7 @@
 /**
  * Application & Provider Configuration
  *
+ * Architecture: frontend-only, provider-driven.
  * Reads from environment variables at module load time.
  * All NEXT_PUBLIC_ vars are inlined by Next.js at build time.
  */
@@ -14,8 +15,7 @@ export const USE_MOCK_DATA =
 
 export const MOCK_DELAY_MS = 300;
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000/api";
+// Note: No app-owned API_BASE_URL — all data comes from third-party providers.
 
 export const DEFAULT_SNIPPET_DURATION = Number(
   process.env.NEXT_PUBLIC_DEFAULT_SNIPPET_DURATION ?? "30",

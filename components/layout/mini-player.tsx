@@ -19,11 +19,12 @@ export default function MiniPlayer() {
   const progress = usePlayerStore((s) => s.progress);
   const mode = usePlayerStore((s) => s.mode);
   const feedCardVisible = usePlayerStore((s) => s.feedCardVisible);
+  const isSearchFocused = usePlayerStore((s) => s.isSearchFocused);
   const source = usePlayerStore((s) => s.source);
 
-  // Hide when: no song, or the feed card is already showing this song in preview mode
+  // Hide when: no song, feed card is showing preview, or search input is focused
   const hiddenByFeed = feedCardVisible && (source === "forYou" || source === "following") && mode === "preview";
-  if (!currentSong || hiddenByFeed) return null;
+  if (!currentSong || hiddenByFeed || isSearchFocused) return null;
 
   return (
     <AnimatePresence>

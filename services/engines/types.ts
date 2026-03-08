@@ -44,6 +44,8 @@ export interface PlaybackEngine {
   pause(): void;
   /** Seek to an elapsed offset (ms, 0-based). */
   seekTo(elapsedMs: number): void;
+  /** Set playback volume (0-1). */
+  setVolume(volume: number): void;
   /** Stop playback and release resources. */
   stop(): void;
   /** Permanent teardown (app unmount). */

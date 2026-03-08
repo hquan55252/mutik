@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { playbackController } from "@/services/playback-controller";
 import type { Song } from "@/types/song";
 import type { PlaybackMode, PlaybackSource } from "@/types/playback";
+import { usePlayerStore } from "@/stores/player";
 
 /**
  * Pure action hook — returns stable functions for controlling playback.
@@ -50,5 +51,10 @@ export function useAudioPlayer() {
     playbackController.transitionToFull();
   }, []);
 
-  return { playSong, pauseSong, resumeSong, toggleSong, seekTo, stopSong, openFull };
+  const setVolume = useCallback((volume: number) => {
+    playbackController.setVolume(volume);
+    usePlayerStore.getState()._setPlaybackState({ volume });
+  }, []);
+
+  return { playSong, pauseSong, resumeSong, toggleSong, seekTo, stopSong, openFull, setVolume };
 }

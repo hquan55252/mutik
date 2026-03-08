@@ -25,7 +25,7 @@ export default function FullPlayerModal({ song, isOpen, onClose, source = "direc
   const barRef = useRef<HTMLDivElement>(null);
 
   const { playSong, toggleSong, seekTo, openFull } = useAudioPlayer();
-  const liked = useLibraryStore((s) => song ? s.likedIds.has(song.id) : false);
+  const liked = useLibraryStore((s) => song ? s.likedIds.includes(song.id) : false);
   const likePending = useMutationStore((s) => song ? s.isPending(`like:${song.id}`) : false);
 
   // Read from the global player — FullPlayerModal always reflects global state
@@ -171,11 +171,14 @@ export default function FullPlayerModal({ song, isOpen, onClose, source = "direc
                 <div style={{ textAlign: "center" }}>
                   <p style={{ fontSize: 11, fontWeight: 600, color: "rgba(250,243,236,0.5)", letterSpacing: "0.1em", textTransform: "uppercase" }}>Đang phát</p>
                 </div>
-                <button
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(250,243,236,0.7)", display: "flex" }}
-                >
-                  <span className="material-symbols-outlined" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0" }}>more_horiz</span>
-                </button>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <VolumeControl />
+                  <button
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(250,243,236,0.7)", display: "flex" }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0" }}>more_horiz</span>
+                  </button>
+                </div>
               </div>
 
               {/* Album Art — large gradient disc */}
@@ -322,10 +325,16 @@ export default function FullPlayerModal({ song, isOpen, onClose, source = "direc
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px", borderRadius: 9999, background: "rgba(201,147,90,0.12)", border: "1px solid rgba(201,147,90,0.2)" }}>
                   <span className="material-symbols-outlined" style={{ fontSize: 16, color: "#C9935A", fontVariationSettings: "'FILL' 1" }}>music_note</span>
                   <span style={{ fontSize: 12, color: "rgba(250,243,236,0.6)" }}>
-                    Đoạn hay: {formatDuration(song.snippetStart)} – {formatDuration(song.snippetEnd)}
+                    {song.hasFullTrack ? "Đang phát full" : `Đoạn hay: ${formatDuration(song.snippetStart)} – ${formatDuration(song.snippetEnd)}`}
                   </span>
-                  <span style={{ fontSize: 12, color: "rgba(250,243,236,0.35)" }}>·</span>
-                  <span style={{ fontSize: 12, color: "#1DB954", fontWeight: 500 }}>Nghe full trên Spotify</span>
+                  {!song.hasFullTrack && song.externalUrl && (
+                    <>
+                      <span style={{ fontSize: 12, color: "rgba(250,243,236,0.35)" }}>·</span>
+                      <a href={song.externalUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "#1DB954", fontWeight: 500, textDecoration: "none" }}>
+                        Nghe full
+                      </a>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -333,5 +342,72 @@ export default function FullPlayerModal({ song, isOpen, onClose, source = "direc
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+/* ── Volume Control ── */
+function VolumeControl() {
+  const [isHovered, setIsHovered] = useState(false);
+  const volume = usePlayerStore((s) => s.volume);
+  const { setVolume } = useAudioPlayer();
+
+  return (
+    <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        pointerEvents: "auto",
+        background: "rgba(16,12,8,0.55)",
+        backdropFilter: "blur(8px)",
+        borderRadius: 18,
+        padding: "0 9px",
+        height: 36,
+        gap: 6,
+        transition: "width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)",
+        width: isHovered ? 120 : 36,
+        overflow: "hidden",
+      }}
+    >
+      <div 
+        onClick={(e) => { e.stopPropagation(); setVolume(volume > 0 ? 0 : 1); }}
+        style={{
+          display: "flex", alignItems: "center", justifyContent: "center",
+          cursor: "pointer", flexShrink: 0, width: 18
+        }}
+      >
+        <span
+          className="material-symbols-outlined"
+          style={{
+            color: "rgba(250,243,236,0.9)",
+            fontSize: 18,
+            fontVariationSettings: "'FILL' 1",
+          }}
+        >
+          {volume === 0 ? "volume_off" : volume < 0.5 ? "volume_down" : "volume_up"}
+        </span>
+      </div>
+
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value={volume}
+        onChange={(e) => setVolume(parseFloat(e.target.value))}
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          flex: 1,
+          accentColor: "#C9935A",
+          cursor: "pointer",
+          height: 4,
+          opacity: isHovered ? 1 : 0,
+          transition: "opacity 0.2s",
+          margin: 0,
+        }}
+      />
+    </div>
   );
 }
